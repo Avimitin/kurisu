@@ -13,4 +13,5 @@
       inputs.nix-zed-extensions.homeManagerModules.default
     ];
   };
+  winc = ./winc.nix;
 }

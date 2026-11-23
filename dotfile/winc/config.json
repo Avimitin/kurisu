@@ -1,0 +1,52 @@
+{
+  "editor": {
+    "font": "Nordwand Mono",
+    "size": 13,
+    "tabWidth": 2,
+    "stickyScroll": true,
+    "wordWrap": true,
+    "minimap": false,
+    "smoothScrolling": true,
+    "outline": true,
+    "renderWhitespace": "trailing",
+    "diffInline": false,
+    "lineNumbers": true,
+    "statusBar": true
+  },
+  "ui": {
+    "font": "SF Pro Rounded",
+    "size": 15,
+    "fontWeight": 400,
+    "titleBarStyle": "custom"
+  },
+  "update": {
+    "autoCheck": false
+  },
+  "terminal": {
+    "enabled": true,
+    "font": "Nordwand Mono",
+    "size": 13,
+    "prompt": false,
+    "position": "bottom"
+  },
+  "vim": {
+    "enabled": true,
+    "relativeNumber": true
+  },
+  "git": {
+    "enabled": true,
+    "inlineBlame": false
+  },
+  "keyboard": {
+    "keymap": "vscode"
+  },
+  "format": {
+    "onSave": true,
+    "commands": {
+      "markdown": "prettier --stdin-filepath {file} --print-width 120 --prose-wrap always"
+    }
+  },
+  "theme": "dark",
+  "lightTheme": "winc-day",
+  "darkTheme": "dusk"
+}

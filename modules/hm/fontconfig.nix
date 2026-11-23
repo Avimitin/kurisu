@@ -8,6 +8,19 @@ let
   inherit (lib) mkEnableOption mkIf;
 
   cfg = config.kurisu.hm.fontconfig;
+
+  apple-sf-mono = pkgs.mkAppleFonts {
+    fontName = "SF-Mono";
+    hash = "sha256-bUoLeOOqzQb5E/ZCzq0cfbSvNO1IhW1xcaLgtV2aeUU=";
+  };
+  apple-sf-pro = pkgs.mkAppleFonts {
+    fontName = "SF-Pro";
+    hash = "sha256-YxGk8IQ6TS5hagsFx3US0x0uqVBFnPUmzbW5CZageU8=";
+  };
+  apple-newyork = pkgs.mkAppleFonts {
+    fontName = "NY";
+    hash = "sha256-HC7ttFJswPMm+Lfql49aQzdWR2osjFYHJTdgjtuI+PQ=";
+  };
 in
 {
   options.kurisu.hm.fontconfig = {
@@ -17,32 +30,16 @@ in
   config = mkIf cfg.enable {
     fonts.fontconfig.enable = true;
 
-    home.packages =
-      with pkgs;
-      let
-        apple-sf-mono = mkAppleFonts {
-          fontName = "SF-Mono";
-          hash = "sha256-bUoLeOOqzQb5E/ZCzq0cfbSvNO1IhW1xcaLgtV2aeUU=";
-        };
-        apple-sf-pro = mkAppleFonts {
-          fontName = "SF-Pro";
-          hash = "sha256-YxGk8IQ6TS5hagsFx3US0x0uqVBFnPUmzbW5CZageU8=";
-        };
-        apple-newyork = mkAppleFonts {
-          fontName = "NY";
-          hash = "sha256-HC7ttFJswPMm+Lfql49aQzdWR2osjFYHJTdgjtuI+PQ=";
-        };
-      in
-      [
-        noto-fonts
-        noto-fonts-cjk-sans
-        noto-fonts-color-emoji
-        nordwand-mono
-        nerd-fonts.symbols-only
-        apple-sf-mono
-        apple-sf-pro
-        apple-newyork
-      ];
+    home.packages = with pkgs; [
+      noto-fonts
+      noto-fonts-cjk-sans
+      noto-fonts-color-emoji
+      nordwand-mono
+      nerd-fonts.symbols-only
+      apple-sf-mono
+      apple-sf-pro
+      apple-newyork
+    ];
 
     fonts.fontconfig.hinting = "slight";
     fonts.fontconfig.subpixelRendering = "rgb";
@@ -69,6 +66,5 @@ in
         "Noto Color Emoji"
       ];
     };
-
   };
 }

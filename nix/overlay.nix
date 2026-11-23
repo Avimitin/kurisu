@@ -60,6 +60,8 @@ in
 
   qbitorrent-cli = final.callPackage ./pkgs/qbittorrent-cli.nix { };
 
+  winc = final.callPackage ./pkgs/winc.nix { };
+
   dms-plugins = final.fetchFromGitHub {
     owner = "AvengeMedia";
     repo = "dms-plugins";

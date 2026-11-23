@@ -97,6 +97,7 @@
       self.homeModules.tools
       self.homeModules.fontconfig
       self.homeModules.zed
+      self.homeModules.winc
 
       inputs.sops-nix.homeManagerModules.sops
     ];
@@ -119,6 +120,7 @@
 
     kurisu.hm.fontconfig.enable = true;
     kurisu.hm.zed.enable = true;
+    kurisu.hm.winc.enable = true;
 
     programs.git.settings = {
       user = {
