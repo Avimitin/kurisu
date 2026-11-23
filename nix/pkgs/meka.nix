@@ -1,21 +1,36 @@
 {
+  aws-lc,
   fetchFromGitHub,
   lib,
+  openssl,
+  pkg-config,
   rustPlatform,
+  sqlite,
+  zstd,
 }:
 
 rustPlatform.buildRustPackage {
   pname = "meka";
-  version = "0.68.0";
+  version = "0.96.2";
 
   src = fetchFromGitHub {
     owner = "k4yt3x";
     repo = "meka";
-    rev = "41db1959534e21c7204a6f8dc9aea82e64fff0f5";
-    hash = "sha256-B3mimis2oX4Ny5Ul0gaerINLk+dcX5t/s2ovZCk0IG4=";
+    rev = "7a01e22ff71b92df7781460a1d213b540a1577b8";
+    hash = "sha256-Ae6RiEkdyfEv+plxH2VJytYJnTXKf5ql2o9xoQ/LK4s=";
   };
 
-  cargoHash = "sha256-sohrA1K1hQrALJnhAiPE+Agq87CJd8dDLTvMW3gHd1Y=";
+  cargoHash = "sha256-L+RU3perDXBnQzGJcx/n3pi9QOJ6jIlOdA31wkORW0I=";
+
+  # nixpkgs' cargo hook forces system libraries (AWS_LC_SYS_USE_SYSTEM,
+  # ZSTD_SYS_USE_PKG_CONFIG, OPENSSL_NO_VENDOR), so provide them explicitly.
+  nativeBuildInputs = [ pkg-config ];
+  buildInputs = [
+    aws-lc
+    openssl
+    sqlite
+    zstd
+  ];
 
   # The test suite imports `crate::provider::mock`, which is only compiled
   # under `debug_assertions` or the `mock-provider` feature. `cargoCheckHook`

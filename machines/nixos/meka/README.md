@@ -1,13 +1,9 @@
 # meka container and Telegram bridge
 
 `default.nix` declares the NixOS guest. `meka.nspawn` declares its host mounts and
-port forwarding. nginx serves mekadsh and proxies meka's API on host port 58964.
-The bridge polls Telegram over outbound HTTPS and exposes MCP only on the guest's
-loopback port 9100.
-
-The bridge is pinned to 0.18.2, compatible with the deployed meka 0.68.0 and
-mekadsh frontend. Bridge 0.19 and newer require meka 0.71 or newer; that upgrade
-also requires migrating mekadsh to the changed discovery, history and schedule APIs.
+networking. meka listens only on the guest's loopback, where the bridge talks to it;
+no host port is exposed. The bridge polls Telegram over outbound HTTPS and exposes
+MCP only on the guest's loopback port 9100.
 
 The host needs `systemd-networkd` for the guest's DHCP and NAT. Enable the container
 at boot with `sudo systemctl enable --now systemd-nspawn@meka.service`.
@@ -35,17 +31,17 @@ Then restart both guest services:
 sudo systemctl -M meka restart mekabridge.service meka.service
 sudo systemctl -M meka status mekabridge.service meka.service
 sudo systemd-run --machine=meka --pipe --wait --collect \
-  /run/current-system/sw/bin/mekabridge \
+  /run/current-system/sw/bin/meka-bridge \
   --config /run/mekabridge/config.toml doctor
 ```
 
 Open the bot in Telegram, press Start, and send it a message. The bot cannot
 initiate your first conversation. No Telegram API calls are made while setup is
 empty. The bridge service is skipped until both a token and an allowlist exist;
-meka's web sessions remain usable during that time.
+meka's API remains usable during that time.
 
 After setup, meka treats the bridge as a required MCP server. A bridge outage then
-blocks turns until it reconnects, including web sessions on the same backend.
+blocks turns until it reconnects, including API sessions on the same backend.
 To disable Telegram again, empty the token file and restart both services.
 
 This guest sets the bridge to `workspace` permission, with writes confined to
@@ -90,7 +86,7 @@ account and `deepseek-flash` model:
 | `deepseek` | `max` | Complex work delegated to a worker |
 
 Existing sessions keep their recorded profile. Changing `deepseek` therefore
-also changes the effort of existing web sessions using that profile.
+also changes the effort of existing sessions using that profile.
 
 The operator-managed `/var/lib/meka/config/config.toml` enables:
 
@@ -157,4 +153,4 @@ Changes to `meka.nspawn` must also be installed to `/etc/systemd/nspawn/meka.nsp
 on the host and require a container restart. Back up `/var/lib/meka` and
 `/var/lib/mekabridge` before upgrades that migrate their databases.
 
-Upstream documentation: [mekabridge](https://github.com/k4yt3x/mekabridge/tree/master/docs/book/src).
+Upstream documentation: [meka-bridge](https://github.com/k4yt3x/meka-bridge/tree/master/docs/book/src).

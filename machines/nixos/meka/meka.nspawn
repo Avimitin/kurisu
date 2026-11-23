@@ -25,8 +25,8 @@
 # Networking: VirtualEthernet=yes creates host0 (guest) <-> ve-meka (host).
 # The host's stock 80-container-ve.network supplies DHCP and masquerading on
 # ve-meka when systemd-networkd is running. The guest's stock
-# 80-container-host0.network obtains its address via DHCP. Port= DNATs the
-# host port to nginx after the guest obtains an address.
+# 80-container-host0.network obtains its address via DHCP. No host port is
+# mapped: meka is reachable only on the guest's loopback.
 
 [Exec]
 # Boot systemd inside the container (runs /sbin/init from the rootfs).
@@ -61,8 +61,3 @@ Bind=/var/lib/meka-workspace:/srv/meka-workspace:rootidmap
 [Network]
 # Create a veth pair: host0 (guest) <-> ve-meka (host).
 VirtualEthernet=yes
-
-# Expose the guest's nginx (port 80) on the host's port 58964:
-#   http://<host>:58964  ->  nginx in the guest (web UI + /api reverse proxy)
-# Requires the private veth above and host systemd-networkd for DHCP and NAT.
-Port=tcp:58964:80

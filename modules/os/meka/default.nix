@@ -1,4 +1,1 @@
-import ./service.nix {
-  moduleName = "meka";
-  frontendName = "mekaweb";
-}
+import ./service.nix

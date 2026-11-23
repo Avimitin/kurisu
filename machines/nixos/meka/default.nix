@@ -20,7 +20,7 @@ let
 in
 {
   imports = [
-    self.nixosModules.mekadsh
+    self.nixosModules.meka
     self.nixosModules.mekabridge
   ];
 
@@ -41,7 +41,7 @@ in
   # host0 (guest) <-> ve-meka (host). The guest's stock
   # 80-container-host0.network brings host0 up via DHCP against the host-side
   # DHCP server (80-container-ve.network, run by the host's systemd-networkd).
-  # No static addressing lives here; the host port mapping is in meka.nspawn.
+  # No static addressing lives here; the veth and DHCP come from systemd-nspawn.
   networking.useNetworkd = true;
 
   # NixOS's generic DHCP units (networking.useDHCP) target physical NICs only
@@ -50,8 +50,9 @@ in
   # those unused physical-NIC units are not generated.
   networking.useDHCP = false;
 
-  # The guest does not filter traffic. Port= in meka.nspawn forwards the
-  # host's port 58964 to nginx on host0:80.
+  # The guest does not filter traffic. There is no host port mapping, so
+  # meka stays reachable only on the guest's loopback, where mekabridge talks
+  # to it.
   networking.firewall.enable = false;
 
   # Let guest networkd pass the DHCP DNS server to guest systemd-resolved.
@@ -70,36 +71,17 @@ in
     "flakes"
   ];
 
-  kurisu.os.mekadsh = {
+  kurisu.os.meka = {
     enable = true;
     bindAddress = "127.0.0.1";
     configDir = "/var/lib/meka/config";
-    # mekadsh uses streaming turns; browser suspension can drop the stream.
+    # Streaming turns can outlive a suspended client.
     streamReattachGrace = "24h";
 
     # The bearer token is bind-mounted in by the host (systemd-nspawn
     # `--bind-ro=<host-token>:/etc/meka/token:rootidmap`), never baked into
     # this image.
     tokenFile = "/etc/meka/token";
-
-    webUi = {
-      enable = true;
-      virtualHost = "meka";
-      files = {
-        enable = true;
-        # Provisioned in the persistent data directory, outside the Nix store.
-        basicAuthFile = "/var/lib/meka/file-access.htpasswd";
-      };
-
-      # Bind all interfaces inside the guest so the host's port mapping can
-      # reach nginx. Access control is enforced at the outer boundary (nspawn
-      # user namespace + private veth + Port= + host firewall), not by the
-      # loopback default of a bare-metal host.
-      listenAddresses = [
-        "0.0.0.0"
-        "[::]"
-      ];
-    };
   };
 
   kurisu.os.mekabridge = {

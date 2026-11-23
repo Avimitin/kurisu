@@ -115,7 +115,7 @@ in
     ];
 
     environment.systemPackages = [ pkgs.mekabridge ];
-    environment.variables.MEKABRIDGE_CONFIG = runtimeConfig;
+    environment.variables.MEKA_BRIDGE_CONFIG = runtimeConfig;
 
     systemd.tmpfiles.rules = [
       "d ${cfg.workingDirectory} 0700 ${config.systemd.services.meka.serviceConfig.User} ${config.systemd.services.meka.serviceConfig.Group} -"
@@ -130,7 +130,7 @@ in
       serviceConfig = {
         ExecCondition = "${prepare} check";
         ExecStartPre = "${prepare} bridge";
-        ExecStart = "${pkgs.mekabridge}/bin/mekabridge --config ${runtimeConfig}";
+        ExecStart = "${pkgs.mekabridge}/bin/meka-bridge --config ${runtimeConfig}";
         Restart = "always";
         RestartSec = "5s";
         RuntimeDirectory = "mekabridge";
