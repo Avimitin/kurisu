@@ -52,6 +52,8 @@ in
 
   meka = final.callPackage ./pkgs/meka.nix { };
 
+  meka-studio = final.callPackage ./pkgs/meka-studio.nix { };
+
   mekabridge = final.callPackage ./pkgs/mekabridge.nix { };
 
   zed-extensions-path-only = final.lib.recurseIntoAttrs (

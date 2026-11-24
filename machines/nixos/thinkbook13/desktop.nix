@@ -75,6 +75,8 @@
     pkgs.moonlight-qt
     pkgs.akira-companion
     pkgs.iets
+    pkgs.meka
+    pkgs.meka-studio
   ];
 
   nix.distributedBuilds = true;
