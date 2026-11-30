@@ -22,7 +22,6 @@
 
   # Keep routine boot output off the console; journalctl retains system logs.
   boot.consoleLogLevel = 3;
-  boot.initrd.verbose = false;
   boot.kernelParams = [
     "quiet"
     "systemd.show_status=false"
