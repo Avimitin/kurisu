@@ -1,4 +1,5 @@
 {
+  config,
   lib,
   pkgs,
   self,
@@ -54,8 +55,60 @@
   ];
   boot.initrd.kernelModules = [ ];
   boot.kernelParams = [ "zfs.zfs_arc_max=4294967296" ];
-  boot.kernelModules = [ "kvm-intel" ];
-  boot.extraModulePackages = [ ];
+  boot.kernelModules = [
+    "kvm-intel"
+    "rtw89_8852be_git"
+  ];
+  # Test the external driver after the in-tree RTL8852BE driver stalled on a
+  # channel change. Keep the source pinned so kernel rebuilds are reproducible.
+  boot.extraModulePackages = [
+    (
+      (config.boot.kernelPackages.callPackage "${pkgs.path}/pkgs/os-specific/linux/rtw89" { })
+      .overrideAttrs
+        (old: {
+          version = "unstable-2026-11-09";
+          src = pkgs.fetchFromGitHub {
+            owner = "morrownr";
+            repo = "rtw89";
+            rev = "f2ce66eda6277e5505d5914a8a08454440518702";
+            hash = "sha256-u2sJ/1tvDM6MloulU7l3w9eLCc2GZqOBebI7/eQbeC8=";
+          };
+          makeFlags = old.makeFlags ++ [
+            "KDIR=${config.boot.kernelPackages.kernel.dev}/lib/modules/${config.boot.kernelPackages.kernel.modDirVersion}/build"
+          ];
+          preBuild = ''
+            makeFlagsArray+=("NPROC=$NIX_BUILD_CORES")
+          '';
+          postPatch = ''
+            substituteInPlace Makefile \
+              --replace-fail '$(shell git --git-dir=$(src)/.git rev-parse HEAD)' \
+                'f2ce66eda6277e5505d5914a8a08454440518702'
+          '';
+          # Use Kbuild's install step so NixOS also gets module certificates.
+          installPhase = ''
+            runHook preInstall
+            make ${lib.escapeShellArgs old.makeFlags} \
+              -C ${config.boot.kernelPackages.kernel.dev}/lib/modules/${config.boot.kernelPackages.kernel.modDirVersion}/build \
+              M="$PWD" INSTALL_MOD_PATH="$out" \
+              INSTALL_MOD_DIR=kernel/drivers/net/wireless/realtek/rtw89 modules_install
+            runHook postInstall
+          '';
+          dontStrip = true;
+          meta = old.meta // {
+            homepage = "https://github.com/morrownr/rtw89";
+          };
+        })
+    )
+  ];
+  # The external modules use a _git suffix. Prevent the
+  # in-tree driver from claiming the same PCI device at boot.
+  boot.blacklistedKernelModules = [
+    "rtw89_8852be"
+    "rtw89_8852b"
+    "rtw89_8852b_common"
+    "rtw89_pci"
+    "rtw89_core"
+  ];
 
   networking.hostName = "thinkbook13";
 
