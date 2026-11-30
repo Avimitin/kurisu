@@ -18,27 +18,20 @@
 }:
 
 let
-  version = "0.1.857";
+  version = "0.2.145";
 
   src = fetchFromGitHub {
     owner = "DEEIX-AI";
     repo = "Winc";
-    rev = "2ede2b73d045e65a19c388838bbcbecc01dfcf1d";
-    hash = "sha256-gGXQDaaI1hwgSJF8KPBqHfx35mXAg+FAuxdp9dKFn+0=";
+    rev = "df6455ecb65d94df676e1c7470a21ff61de8fa2b";
+    hash = "sha256-GhmnrQsSosxDlgs35fqoqdsA90MW+OiHrd8YBPYPJV4=";
   };
 
-  cargoHash = "sha256-yBor8it0DttAlXa7zsAcBGFmVvQSGrWYshXJijvSsic=";
+  cargoHash = "sha256-ghEMfeB9H1IzdSbbUIiVLoIdfsYEIgR1xzraSJbdGMI=";
 in
 rustPlatform.buildRustPackage {
   pname = "winc";
   inherit version src cargoHash;
-
-  # Ask fontconfig for configured font names on Linux. It is the authoritative
-  # registry of installed fonts and applies the user's aliases and substitutions,
-  # which a fixed directory scan misses. See nix/pkgs/winc-fontconfig.patch.
-  postPatch = ''
-    patch -p1 < ${./winc-fontconfig.patch}
-  '';
 
   # The workspace's default member is only `winc`; build the terminal and
   # remote helpers too. `cargoInstallHook` installs all three into $out/bin.
@@ -69,16 +62,20 @@ rustPlatform.buildRustPackage {
     mkdir -p $out/lib/winc
     mv $out/bin/winc-server $out/lib/winc/winc-server-Linux-x86_64
     install -Dm644 release/linux/winc.desktop $out/share/applications/winc.desktop
+    install -Dm644 release/linux/winc-url-handler.desktop $out/share/applications/winc-url-handler.desktop
+    install -Dm644 release/linux/winc.xml $out/share/mime/packages/winc.xml
     install -Dm644 crates/winc-app/assets/icon.svg $out/share/icons/hicolor/scalable/apps/winc.svg
+    install -Dm644 crates/winc-app/assets/file-icons/project.svg $out/share/icons/hicolor/scalable/mimetypes/application-x-winc-project.svg
   '';
 
-  # winit's X11 and Wayland backends dlopen their libraries (`x11-dl`,
-  # `xkbcommon-dl`), and font discovery shells out to `fc-match`, so expose
-  # both at runtime.
+  # winit's X11 and Wayland backends (`x11-dl`, `xkbcommon-dl`) and
+  # cpui-render's fontconfig lookup (`yeslogic-fontconfig-sys` with `dlopen`)
+  # dlopen their shared libraries at runtime.
   postFixup = ''
     wrapProgram $out/bin/winc \
       --prefix LD_LIBRARY_PATH : ${
         lib.makeLibraryPath [
+          fontconfig
           libX11
           libXcursor
           libXext
@@ -90,8 +87,7 @@ rustPlatform.buildRustPackage {
           libxkbcommon
           wayland
         ]
-      } \
-      --prefix PATH : ${lib.makeBinPath [ fontconfig ]}
+      }
   '';
 
   # The test suite is run through `cargo xtask test` and is unsuited to the
@@ -101,7 +97,7 @@ rustPlatform.buildRustPackage {
   meta = {
     description = "A lighter, faster desktop code editor";
     homepage = "https://winc.si";
-    license = lib.licenses.asl20;
+    license = lib.licenses.gpl3Plus;
     mainProgram = "winc";
     platforms = [ "x86_64-linux" ];
   };
