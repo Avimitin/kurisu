@@ -16,7 +16,6 @@ in
     self.homeModules.fontconfig
     self.homeModules.home-assistant
     self.homeModules.terminal
-    self.homeModules.zed
   ];
 
   options = {
@@ -28,7 +27,6 @@ in
             "qt6ct"
             "qtstyleplugin-kvantum"
             "fcitx5"
-            "zed-editor"
           ];
         in
         with builtins;
@@ -53,8 +51,6 @@ in
       homeDirectory = "/home/sh1marin";
       stateVersion = "26.05";
     };
-
-    kurisu.hm.zed.enable = true;
 
     kurisu.hm.unixporn = {
       enable = true;

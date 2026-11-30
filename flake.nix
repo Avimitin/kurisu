@@ -7,17 +7,6 @@
 
     nixpkgs-master.url = "github:NixOS/nixpkgs/master";
 
-    rust-overlay = {
-      url = "github:oxalica/rust-overlay";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    nix-zed-extensions = {
-      url = "github:Avimitin/nix-zed-extensions/builder-phase-hooks";
-      inputs.nixpkgs.follows = "nixpkgs";
-      inputs.rust-overlay.follows = "rust-overlay";
-    };
-
     phono = {
       url = "github:Avimitin/phono-fcitx5-addon/extra-pinyin-dictionaries";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -93,7 +82,6 @@
             pkgs = import inputs.nixpkgs {
               inherit system;
               overlays = [
-                inputs.nix-zed-extensions.overlays.default
                 (import ./nix/overlay.nix { inherit inputs; })
               ];
             };

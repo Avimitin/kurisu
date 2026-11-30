@@ -1,5 +1,4 @@
-{ inputs, ... }:
 {
-  flake.homeModules = import ./hm { inherit inputs; };
+  flake.homeModules = import ./hm;
   flake.nixosModules = import ./os;
 }

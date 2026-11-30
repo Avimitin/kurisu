@@ -8,7 +8,6 @@ let
         system = "x86_64-linux";
         config.allowUnfree = true;
         overlays = [
-          inputs.nix-zed-extensions.overlays.default
           (import ../../nix/overlay.nix { inherit inputs; })
         ];
       };

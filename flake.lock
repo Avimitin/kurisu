@@ -148,30 +148,6 @@
         "type": "github"
       }
     },
-    "nix-zed-extensions": {
-      "inputs": {
-        "nixpkgs": [
-          "nixpkgs"
-        ],
-        "rust-overlay": [
-          "rust-overlay"
-        ]
-      },
-      "locked": {
-        "lastModified": 1786533280,
-        "narHash": "sha256-XLFJfkg/itTToxvJeKR6HVwy9FEN1TFJ7RMJthHyr90=",
-        "owner": "Avimitin",
-        "repo": "nix-zed-extensions",
-        "rev": "fda485cc8f48b1f265199ca25aa17a17570828c2",
-        "type": "github"
-      },
-      "original": {
-        "owner": "Avimitin",
-        "ref": "builder-phase-hooks",
-        "repo": "nix-zed-extensions",
-        "type": "github"
-      }
-    },
     "nixpkgs": {
       "locked": {
         "lastModified": 1793726008,
@@ -263,33 +239,11 @@
         "flake-parts": "flake-parts",
         "home-manager": "home-manager",
         "iets": "iets",
-        "nix-zed-extensions": "nix-zed-extensions",
         "nixpkgs": "nixpkgs_2",
         "nixpkgs-master": "nixpkgs-master",
         "phono": "phono",
-        "rust-overlay": "rust-overlay",
         "sops-nix": "sops-nix",
         "treefmt-nix": "treefmt-nix"
-      }
-    },
-    "rust-overlay": {
-      "inputs": {
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1794561628,
-        "narHash": "sha256-oWtItM1eQqkp9OJXq2/Zo10Y9Vu9PDE6O8JRjj4+EkE=",
-        "owner": "oxalica",
-        "repo": "rust-overlay",
-        "rev": "84edd48f141b0c8910dffdd0296ddd577e829132",
-        "type": "github"
-      },
-      "original": {
-        "owner": "oxalica",
-        "repo": "rust-overlay",
-        "type": "github"
       }
     },
     "sops-nix": {
