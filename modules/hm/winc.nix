@@ -19,9 +19,13 @@ in
       pkgs.prettier
     ];
 
-    # A symlink into the repo rather than a store path: Winc rewrites
-    # config.json when a setting changes in the app, and it preserves
-    # symlinks when writing.
-    xdg.configFile.winc = myLib.fromDotfile "winc/config.json";
+    # Symlink into the repo rather than store paths: Winc rewrites config.json
+    # when a setting changes in the app (preserving symlinks when writing), and
+    # its theme loader checks `DirEntry::file_type().is_file()` (lstat), which
+    # skips symlinked `.json` files inside `themes/`.
+    xdg.configFile = {
+      winc = myLib.fromDotfile "winc/config.json";
+      winc-themes = myLib.fromDotfile "winc/themes";
+    };
   };
 }

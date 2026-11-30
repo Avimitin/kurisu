@@ -2,6 +2,7 @@
   "editor": {
     "font": "Nordwand Mono",
     "size": 13,
+    "fontLigatures": true,
     "tabWidth": 2,
     "stickyScroll": true,
     "wordWrap": true,
@@ -31,11 +32,13 @@
   },
   "vim": {
     "enabled": true,
+    "clipboard": "yank",
     "relativeNumber": true
   },
   "git": {
     "enabled": true,
-    "inlineBlame": false
+    "inlineBlame": false,
+    "commitHistory": true
   },
   "keyboard": {
     "keymap": "vscode"
@@ -47,6 +50,6 @@
     }
   },
   "theme": "dark",
-  "lightTheme": "winc-day",
-  "darkTheme": "dusk"
+  "lightTheme": "fleet-light",
+  "darkTheme": "fleet-dark-purple"
 }
