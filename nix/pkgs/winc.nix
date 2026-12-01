@@ -33,6 +33,13 @@ rustPlatform.buildRustPackage {
   pname = "winc";
   inherit version src cargoHash;
 
+  # Apply Vim configuration (`vim.keys`, `vim.clipboard`, etc.) and restore
+  # saved Vim history on startup.
+  # Upstream PR: https://github.com/DEEIX-AI/Winc/pull/762
+  postPatch = ''
+    patch -p1 < ${./winc-vim-startup.patch}
+  '';
+
   # The workspace's default member is only `winc`; build the terminal and
   # remote helpers too. `cargoInstallHook` installs all three into $out/bin.
   cargoBuildFlags = [

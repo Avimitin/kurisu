@@ -1,0 +1,195 @@
+From d4ec0674d2b3abc7ca8e7cf2282a50f0b580a9ea Mon Sep 17 00:00:00 2001
+From: Avimitin <dev@avimit.in>
+Date: Mon, 30 Nov 2026 20:15:21 +0800
+Subject: [PATCH] fix: apply vim configuration and history on startup
+
+App::new previously created VimState with Box::default() without calling
+App::vim_apply_config(). As a result, settings stored in shared Vim
+state (vim.keys, vim.clipboard, vim.ignoreCase, vim.smartCase) and
+conflicting key rows remained uninitialized on cold startup until Vim
+mode or a Vim setting was toggled at runtime.
+
+Initialize Vim state via vim_apply_config() inside App::new when
+vim.enabled is true (keeping Vim state unallocated when disabled), guard
+and expose vim_restore_history() as pub(crate), and invoke it after
+restoring persisted State in lib::run and Winc::new_window so saved Vim
+command and search histories are also loaded on startup.
+
+Add a snapshot regression test verifying cold startup behavior for
+vim.keys, vim.clipboard, vim.ignoreCase, vim.smartCase, and history
+restoration without calling vim_apply_config() manually.
+---
+ crates/winc-app/src/app/lifecycle/startup.rs  |  9 ++-
+ .../winc-app/src/app/snapshot/editor/vim.rs   | 75 +++++++++++++++++++
+ crates/winc-app/src/app/vim/workspace.rs      |  7 +-
+ crates/winc-app/src/lib.rs                    |  1 +
+ crates/winc-app/src/winc.rs                   |  1 +
+ 5 files changed, 88 insertions(+), 5 deletions(-)
+
+diff --git a/crates/winc-app/src/app/lifecycle/startup.rs b/crates/winc-app/src/app/lifecycle/startup.rs
+index 3f1b90da..722b796c 100644
+--- a/crates/winc-app/src/app/lifecycle/startup.rs
++++ b/crates/winc-app/src/app/lifecycle/startup.rs
+@@ -47,9 +47,8 @@ impl App {
+         let dark = forced_theme(&theme_choice) != Some(Theme::Light);
+         let slot = super::appearance::configured_theme_slot(&config, &themes, dark);
+         let palette = Arc::clone(&themes.list(dark)[slot].palette);
+-        let vim = (config.vim_enabled == Some(true)).then(Box::default);
+ 
+-        Self {
++        let mut app = Self {
+             editor,
+             terminal: terminal::TerminalPanel::default(),
+             run: terminal::run::RunConfigs::default(),
+@@ -176,7 +175,7 @@ impl App {
+             preview_tab: None,
+             startup_file: None,
+             clipboard: Default::default(),
+-            vim,
++            vim: None,
+             bars: crate::app::editor::InputBars {
+                 search: Search::default(),
+                 find: Default::default(),
+@@ -254,7 +253,11 @@ impl App {
+                 #[cfg(all(unix, not(target_os = "macos")))]
+                 activation: None,
+             },
++        };
++        if app.config.vim_enabled == Some(true) {
++            app.vim_apply_config();
+         }
++        app
+     }
+ 
+     /// 注册 macOS 的系统回调：菜单栏的「设置…」「更新日志」、右键菜单和目录菜单的选中项、`⌘Q`
+diff --git a/crates/winc-app/src/app/snapshot/editor/vim.rs b/crates/winc-app/src/app/snapshot/editor/vim.rs
+index be87f5b0..138a67d3 100644
+--- a/crates/winc-app/src/app/snapshot/editor/vim.rs
++++ b/crates/winc-app/src/app/snapshot/editor/vim.rs
+@@ -896,6 +896,81 @@ fn mappings_come_from_the_configuration_and_time_out() {
+     let _ = std::fs::remove_dir_all(&dir);
+ }
+ 
++#[test]
++fn vim_config_applies_at_startup_without_toggling() {
++    use winc_config::{VimClipboard, VimMapMode, VimMapping};
++
++    let dir = sample_folder("vim-startup-config");
++    let path = dir.join("vim.txt");
++    std::fs::write(&path, "three\none\nTwo\nONE\n").unwrap();
++
++    let config = Config {
++        vim_enabled: Some(true),
++        vim_clipboard: Some(VimClipboard::Yank),
++        vim_ignore_case: Some(true),
++        vim_smart_case: Some(true),
++        vim_keys: vec![
++            VimMapping {
++                mode: VimMapMode::Normal,
++                keys: ";y".to_owned(),
++                to: "Copy Reference".to_owned(),
++            },
++            VimMapping {
++                mode: VimMapMode::Visual,
++                keys: ";y".to_owned(),
++                to: "Copy Reference".to_owned(),
++            },
++        ],
++        ..Config::default()
++    };
++
++    let mut app = App::for_test(Editor::default(), config);
++    app.frame.renderer = Some(offscreen(&app, SIZE, SCALE));
++    app.measure_fonts();
++    app.relayout();
++    app.open_path(&dir);
++    app.open_path(&path);
++    paint(&mut app);
++
++    assert_eq!(app.vim_mode(), Some(Mode::Normal));
++
++    // 启动时从状态文件恢复命令行与查找历史（在首次输入命令和查找前验证）。
++    app.state.vim_commands = vec!["1".to_owned(), "4".to_owned()];
++    app.state.vim_searches = vec!["three".to_owned()];
++    app.vim_restore_history();
++    let up = Key::Named(NamedKey::ArrowUp);
++    keys(&mut app, ":");
++    assert!(app.vim_prompt_key(&up, ""));
++    assert_eq!(app.bars.goto_input.as_ref().unwrap().text(), "4");
++    app.close_prompt();
++    app.focus = Focus::Editor;
++    app.vim_prompt_cancel();
++
++    // 自定义映射在冷启动后直接可用（普通模式单行，可视模式多行）。
++    keys(&mut app, ";y");
++    assert_eq!(app.clipboard.copied.as_deref(), Some("vim.txt:1"));
++    keys(&mut app, "jVj;y");
++    assert_eq!(app.clipboard.copied.as_deref(), Some("vim.txt:2-3"));
++    keys(&mut app, "<Esc>gg");
++
++    // `vim.clipboard = "yank"` 在冷启动后直接生效。
++    keys(&mut app, "yy");
++    assert_eq!(app.clipboard.copied.as_deref(), Some("three\n"));
++
++    // `vim.ignoreCase` 与 `vim.smartCase` 在冷启动后直接生效。
++    keys(&mut app, "/");
++    app.edit_field(|field| field.insert("two"));
++    app.submit_prompt();
++    assert_eq!(line(&app), 2);
++
++    keys(&mut app, "gg/");
++    app.edit_field(|field| field.insert("ONE"));
++    app.submit_prompt();
++    assert_eq!(line(&app), 3);
++
++    let _ = std::fs::remove_dir_all(&dir);
++}
++
+ #[test]
+ fn relative_numbers_the_yank_flash_and_set_last_for_this_run() {
+     let (mut app, dir) = vim_app("vim-view", "one\ntwo\nthree\n");
+diff --git a/crates/winc-app/src/app/vim/workspace.rs b/crates/winc-app/src/app/vim/workspace.rs
+index 51f13290..b4f38d0d 100644
+--- a/crates/winc-app/src/app/vim/workspace.rs
++++ b/crates/winc-app/src/app/vim/workspace.rs
+@@ -305,8 +305,11 @@ impl App {
+         true
+     }
+ 
+-    /// 各窗口共用的历史为空时，读入状态文件中的命令行历史与查找历史。
+-    pub(super) fn vim_restore_history(&mut self) {
++    /// 各窗口共用的历史为空时，读入状态文件中的命令行历史与查找历史；Vim 模式关闭时不做任何事。
++    pub(crate) fn vim_restore_history(&mut self) {
++        if self.vim.is_none() {
++            return;
++        }
+         let mut shared = shared();
+         if shared.search_history().is_empty() && shared.command_history().is_empty() {
+             let (searches, commands) = (&self.state.vim_searches, &self.state.vim_commands);
+diff --git a/crates/winc-app/src/lib.rs b/crates/winc-app/src/lib.rs
+index f3d86416..09a223cb 100644
+--- a/crates/winc-app/src/lib.rs
++++ b/crates/winc-app/src/lib.rs
+@@ -317,6 +317,7 @@ pub fn run() {
+     (app.editor).set_align_columns(app.config.align_columns != Some(false));
+     app.editor.diff_collapse = app.config.diff_collapse_unchanged != Some(false);
+     app.state = state;
++    app.vim_restore_history();
+     if restored_folder {
+         app.restore_launch_group();
+     }
+diff --git a/crates/winc-app/src/winc.rs b/crates/winc-app/src/winc.rs
+index aa4bd456..06d4e99c 100644
+--- a/crates/winc-app/src/winc.rs
++++ b/crates/winc-app/src/winc.rs
+@@ -1052,6 +1052,7 @@ impl Winc {
+         app.state = (template.state_path.as_deref())
+             .map(State::load_from)
+             .unwrap_or_default();
++        app.vim_restore_history();
+         app.git.commit.set_flat(!app.state.commit_tree);
+         let sort = crate::app::CommitSort::from_key(&app.state.commit_sort);
+         app.git.commit.set_sort(sort);
+-- 
+2.56.1
+
