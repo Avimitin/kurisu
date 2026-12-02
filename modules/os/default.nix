@@ -6,6 +6,7 @@
   wayland = ./wayland;
   login_manager = ./login_manager;
   udev = ./udev;
+  iphone-control = ./iphone-control.nix;
   meka = ./meka;
   mekabridge = ./mekabridge;
 }

@@ -16,6 +16,8 @@ final: prev: {
 
   akira-companion = final.callPackage ./pkgs/akira-companion.nix { };
 
+  iphone-control = final.callPackage ./pkgs/iphone-control.nix { };
+
   meka = final.callPackage ./pkgs/meka.nix { };
 
   meka-studio = final.callPackage ./pkgs/meka-studio.nix { };

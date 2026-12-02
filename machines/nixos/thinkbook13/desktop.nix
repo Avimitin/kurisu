@@ -12,6 +12,7 @@
     self.nixosModules.wayland
     self.nixosModules.login_manager
     self.nixosModules.udev
+    self.nixosModules.iphone-control
 
     inputs.home-manager.nixosModules.home-manager
   ];
@@ -45,6 +46,11 @@
     };
 
     os.canokey.enableRootlessAccess = true;
+
+    os.iphone-control = {
+      enable = true;
+      user = "sh1marin";
+    };
   };
 
   services.udisks2.enable = true;
