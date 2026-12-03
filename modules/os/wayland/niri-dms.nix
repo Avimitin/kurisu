@@ -56,6 +56,25 @@ in
           # Configuration for niri
           xdg.configFile.niri = myLib.fromDotfile "niri/config.kdl";
 
+          # macOS Mojave/High Sierra Quickshell top menu bar (hybrid mode with DMS)
+          xdg.configFile."quickshell/mojave-bar" = myLib.fromDotfile "quickshell/mojave-bar";
+          systemd.user.services.mojave-bar = {
+            Unit = {
+              Description = "macOS Mojave/High Sierra Quickshell Menu Bar";
+              After = [
+                "graphical-session.target"
+                "dms.service"
+              ];
+              PartOf = [ "graphical-session.target" ];
+            };
+            Service = {
+              ExecStart = "${lib.getExe pkgs.quickshell} -c mojave-bar";
+              Restart = "on-failure";
+              RestartSec = 2;
+            };
+            Install.WantedBy = [ "graphical-session.target" ];
+          };
+
           # Dank shell for locker, settings
           programs.dank-material-shell = {
             enable = true;

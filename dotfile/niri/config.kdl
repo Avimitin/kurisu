@@ -161,42 +161,52 @@ layout {
     // Alternatively, you can override it with a window rule called
     // `draw-border-with-background`.
 
-    // Focus is indicated by the border and shadow instead of an extra ring.
+    // Mojave does not wrap windows in an outer focus ring; key state is shown via
+    // the top-lit specular border, deep elevation shadow, and window vibrancy.
     focus-ring {
         off
+        width 2
+        active-color "#0A84FF80"
+        inactive-color "#00000000"
+        urgent-color "#FF453A"
     }
 
-    // Opaque Mojave-inspired hairline edge, with a faint highlight at the top.
-    // Visual approximation of Apple's 2018 Messages/Finder reference images.
+    // Mojave DarkAqua opaque metallic rim (zero wallpaper bleed).
     border {
         on
         width 1
-        active-color "#4a4a4a"
-        inactive-color "#333333"
-        active-gradient from="#666666" to="#3b3b3b" angle=180
-        inactive-gradient from="#414141" to="#2b2b2b" angle=180
-        urgent-color "#d9a66f"
+        active-color "#555558"
+        inactive-color "#2c2c2e"
+        active-gradient from="#6e6e73" to="#3d3d40" angle=180
+        inactive-gradient from="#363638" to="#222224" angle=180
+        urgent-color "#FF453A"
     }
 
-    // Dense beneath the active window, with a soft falloff around the sides.
+    // Deep ambient-key shadow beneath active floating windows (--mj-window-shadow).
     shadow {
         on
         draw-behind-window false
-        softness 36
-        spread 0
-        offset x=0 y=14
-        color "#000000b3"
-        inactive-color "#0000004d"
+        softness 48
+        spread 4
+        offset x=0 y=18
+        color "#000000f0"
+        inactive-color "#00000080"
     }
 
     tab-indicator {
-        active-color "#ffffff70"
-        inactive-color "#ffffff25"
-        urgent-color "#d9a66f"
+        hide-when-single-tab
+        place-within-column
+        gap 6
+        width 3
+        corner-radius 2.5
+        gaps-between-tabs 4
+        active-color "#0A84FF"
+        inactive-color "#ffffff26"
+        urgent-color "#FF453A"
     }
 
     insert-hint {
-        color "#ffffff20"
+        color "#0A84FF38"
     }
 
     // Struts shrink the area occupied by windows, similarly to layer-shell panels.
@@ -206,24 +216,24 @@ layout {
     // layer-shell panels and regular gaps.
     struts {
         top 4
-        bottom 12
+        bottom 16
     }
 }
 
 recent-windows {
     // off
-    open-delay-ms 150
+    open-delay-ms 120
 
     highlight {
-        active-color "#ffffff20"
-        urgent-color "#d9a66f"
-        padding 30
-        corner-radius 6
+        active-color "#0A84FF38"
+        urgent-color "#FF453A"
+        padding 18
+        corner-radius 5
     }
 
     previews {
-        max-height 1080
-        max-scale 0.8
+        max-height 480
+        max-scale 0.5
     }
 
     binds {
@@ -262,56 +272,183 @@ screenshot-path "~/Pictures/Screenshots/Screenshot from %Y-%m-%d %H-%M-%S.png"
 // https://github.com/YaLTeR/niri/wiki/Configuration:-Animations
 animations {
     workspace-switch {
-        // A softer, critically damped glide inspired by macOS Spaces.
-        // Springs preserve swipe momentum; lower stiffness makes settling slower.
-        spring damping-ratio=1.0 stiffness=400 epsilon=0.0001
+        // Weighted, critically damped glide matching macOS Mojave Spaces (~300ms).
+        spring damping-ratio=1.0 stiffness=360 epsilon=0.0001
     }
+
     window-open {
+        // AppKit documentWindow pop: 95% -> 100% window scale with lagged shadow elevation bloom.
         duration-ms 200
-        curve "ease-out-cubic"
+        curve "cubic-bezier" 0.22 1.0 0.36 1.0
+        custom-shader r#"
+            vec4 open_color(vec3 coords_geo, vec3 size_geo) {
+                float p = niri_clamped_progress;
+                float scale_win = mix(0.95, 1.0, p);
+                float scale_shd = mix(0.90, 1.0, p);
+                vec2 pivot = vec2(0.5, 0.48);
+                float settle_y = (1.0 - p) * (6.0 / max(size_geo.y, 1.0));
+                vec2 rel = coords_geo.xy - pivot + vec2(0.0, settle_y);
+                vec2 uv_win = rel / scale_win + pivot;
+
+                vec2 win_px = uv_win * size_geo.xy;
+                vec2 half_sz = size_geo.xy * 0.5 + vec2(1.5);
+                vec2 q = abs(win_px - size_geo.xy * 0.5) - (half_sz - vec2(5.5));
+                float sdf = length(max(q, vec2(0.0))) + min(max(q.x, q.y), 0.0) - 5.5;
+                bool in_win = sdf <= 0.0;
+
+                vec2 uv = in_win ? uv_win : (rel / scale_shd + pivot);
+                float shd_fade = smoothstep(0.12, 1.0, p);
+                float alpha = in_win
+                    ? smoothstep(0.0, 0.68, p)
+                    : (shd_fade > 0.0 ? pow(shd_fade, 1.35) : 0.0);
+
+                vec3 coords_tex = niri_geo_to_tex * vec3(uv, 1.0);
+                if (coords_tex.x < 0.0 || coords_tex.x > 1.0 ||
+                    coords_tex.y < 0.0 || coords_tex.y > 1.0) {
+                    return vec4(0.0);
+                }
+
+                return texture2D(niri_tex, coords_tex.st) * alpha;
+            }
+        "#
     }
+
     window-close {
+        // Brisk Quartz dissolve: shadow retracts and fades ahead of the 100% -> 95% window release.
         duration-ms 150
-        curve "ease-out-quad"
+        curve "cubic-bezier" 0.36 0.0 0.66 1.0
+        custom-shader r#"
+            vec4 close_color(vec3 coords_geo, vec3 size_geo) {
+                float p = 1.0 - niri_clamped_progress;
+                float scale_win = mix(0.95, 1.0, p);
+                float scale_shd = mix(0.90, 1.0, p);
+                vec2 pivot = vec2(0.5, 0.52);
+                float sink_y = (1.0 - p) * (8.0 / max(size_geo.y, 1.0));
+                vec2 rel = coords_geo.xy - pivot - vec2(0.0, sink_y);
+                vec2 uv_win = rel / scale_win + pivot;
+
+                vec2 win_px = uv_win * size_geo.xy;
+                vec2 half_sz = size_geo.xy * 0.5 + vec2(1.5);
+                vec2 q = abs(win_px - size_geo.xy * 0.5) - (half_sz - vec2(5.5));
+                float sdf = length(max(q, vec2(0.0))) + min(max(q.x, q.y), 0.0) - 5.5;
+                bool in_win = sdf <= 0.0;
+
+                vec2 uv = in_win ? uv_win : (rel / scale_shd + pivot);
+                float alpha = in_win
+                    ? smoothstep(0.0, 1.0, p)
+                    : (p > 0.0 ? pow(p, 1.75) : 0.0);
+
+                vec3 coords_tex = niri_geo_to_tex * vec3(uv, 1.0);
+                if (coords_tex.x < 0.0 || coords_tex.x > 1.0 ||
+                    coords_tex.y < 0.0 || coords_tex.y > 1.0) {
+                    return vec4(0.0);
+                }
+
+                return texture2D(niri_tex, coords_tex.st) * alpha;
+            }
+        "#
     }
-    // Keep scrolling, rearranging, and resizing in sync, with a quicker settle.
+
+    // Keep scrolling, rearranging, and resizing in lockstep (~260ms paper-on-desk settle).
     horizontal-view-movement {
-        spring damping-ratio=1.0 stiffness=600 epsilon=0.0001
+        spring damping-ratio=1.0 stiffness=460 epsilon=0.0001
     }
+
     window-movement {
-        spring damping-ratio=1.0 stiffness=600 epsilon=0.0001
+        spring damping-ratio=1.0 stiffness=460 epsilon=0.0001
     }
+
     window-resize {
-        spring damping-ratio=1.0 stiffness=600 epsilon=0.0001
+        spring damping-ratio=1.0 stiffness=460 epsilon=0.0001
+        custom-shader r#"
+            vec4 resize_color(vec3 coords_curr_geo, vec3 size_curr_geo) {
+                vec3 coords_prev_geo = niri_curr_geo_to_prev_geo * coords_curr_geo;
+                vec3 coords_next_geo = niri_curr_geo_to_next_geo * coords_curr_geo;
+
+                bool in_prev = coords_prev_geo.x >= 0.0 && coords_prev_geo.x <= 1.0
+                            && coords_prev_geo.y >= 0.0 && coords_prev_geo.y <= 1.0;
+                bool in_next = coords_next_geo.x >= 0.0 && coords_next_geo.x <= 1.0
+                            && coords_next_geo.y >= 0.0 && coords_next_geo.y <= 1.0;
+
+                float t = smoothstep(0.0, 1.0, niri_clamped_progress);
+
+                if (in_prev && in_next) {
+                    vec3 coords_tex_prev = niri_geo_to_tex_prev * coords_prev_geo;
+                    vec4 color_prev = texture2D(niri_tex_prev, coords_tex_prev.st);
+
+                    vec3 coords_tex_next = niri_geo_to_tex_next * coords_next_geo;
+                    vec4 color_next = texture2D(niri_tex_next, coords_tex_next.st);
+
+                    float grow_x = smoothstep(1.0, 1.04, niri_curr_geo_to_prev_geo[0][0]);
+                    float grow_y = smoothstep(1.0, 1.04, niri_curr_geo_to_prev_geo[1][1]);
+
+                    float seam_x = 12.0 / max(size_curr_geo.x * niri_curr_geo_to_prev_geo[0][0], 1.0);
+                    float seam_y = 12.0 / max(size_curr_geo.y * niri_curr_geo_to_prev_geo[1][1], 1.0);
+
+                    float edge_x = mix(
+                        1.0,
+                        smoothstep(0.0, seam_x, 1.0 - coords_prev_geo.x) * smoothstep(0.0, seam_x, coords_prev_geo.x),
+                        grow_x
+                    );
+                    float edge_y = mix(
+                        1.0,
+                        smoothstep(0.0, seam_y, 1.0 - coords_prev_geo.y) * smoothstep(0.0, seam_y, coords_prev_geo.y),
+                        grow_y
+                    );
+
+                    return mix(color_next, color_prev, (1.0 - t) * edge_x * edge_y);
+                }
+
+                if (in_next) {
+                    vec3 coords_tex_next = niri_geo_to_tex_next * coords_next_geo;
+                    return texture2D(niri_tex_next, coords_tex_next.st);
+                }
+
+                if (in_prev) {
+                    vec3 coords_tex_prev = niri_geo_to_tex_prev * coords_prev_geo;
+                    return texture2D(niri_tex_prev, coords_tex_prev.st);
+                }
+
+                vec3 coords_tex_prev = niri_geo_to_tex_prev * coords_curr_geo;
+                vec4 color_prev = texture2D(niri_tex_prev, coords_tex_prev.st);
+                vec3 coords_tex_next = niri_geo_to_tex_next * coords_curr_geo;
+                vec4 color_next = texture2D(niri_tex_next, coords_tex_next.st);
+                return mix(color_prev, color_next, t);
+            }
+        "#
     }
+
     config-notification-open-close {
-        spring damping-ratio=0.65 stiffness=923 epsilon=0.001
+        spring damping-ratio=1.0 stiffness=560 epsilon=0.001
     }
+
+    exit-confirmation-open-close {
+        spring damping-ratio=1.0 stiffness=560 epsilon=0.001
+    }
+
     screenshot-ui-open {
-        duration-ms 200
-        curve "ease-out-quad"
+        duration-ms 180
+        curve "cubic-bezier" 0.0 0.0 0.58 1.0
     }
+
     overview-open-close {
-        spring damping-ratio=1.0 stiffness=500 epsilon=0.0001
+        // Smooth, unhurried Mission Control zoom without overshoot.
+        spring damping-ratio=1.0 stiffness=380 epsilon=0.0001
+    }
+
+    recent-windows-close {
+        spring damping-ratio=1.0 stiffness=680 epsilon=0.001
     }
 }
 
 overview {
-    zoom 0.6
+    zoom 0.58
 
     workspace-shadow {
-        // set off to disable shadow
-
-        // Softness controls the shadow blur radius.
-        softness 20
-
-        // Spread expands the shadow.
-        spread 5
-
-        // Offset moves the shadow relative to the window.
-        offset x=0 y=0
-
-        color "#00000082"
+        softness 50
+        spread 4
+        offset x=0 y=16
+        color "#000000d9"
     }
 }
 
@@ -339,12 +476,48 @@ layer-rule {
     opacity 1.0
 }
 
+// macOS Mojave/High Sierra Quickshell top menu bar: real behind-window blur and subtle drop shadow.
+layer-rule {
+    match namespace="^mojave:menubar$"
+
+    background-effect {
+        blur true
+        xray false
+    }
+
+    shadow {
+        on
+        softness 14
+        spread 0
+        offset x=0 y=2
+        color "#00000055"
+    }
+}
+
+// Full-width macOS Mission Control Spaces bar: frosted blur and elevation shadow.
+layer-rule {
+    match namespace="^mojave:spacesbar$"
+
+    background-effect {
+        blur true
+        xray false
+    }
+
+    shadow {
+        on
+        softness 24
+        spread 0
+        offset x=0 y=8
+        color "#00000070"
+    }
+}
+
 // Window rules let you adjust behavior for individual windows.
 // Find more information on the wiki:
 // https://github.com/YaLTeR/niri/wiki/Configuration:-Window-Rules
 window-rule {
-    // Mojave's tighter corners, with client-side shadows clipped away.
-    geometry-corner-radius 6
+    // Mojave's tighter 5px corners (--mj-radius-window), with client-side shadows clipped away.
+    geometry-corner-radius 5
     clip-to-geometry true
     tiled-state true
     draw-border-with-background false
@@ -357,31 +530,66 @@ window-rule {
     }
 }
 
-// Inactive floating windows sit closer to the desktop without fading content.
-window-rule {
-    match is-floating=true is-active=false
-    shadow {
-        softness 24
-        offset x=0 y=6
-    }
-}
-
-// Tiled windows need a compact shadow that remains visible in the gaps.
+// Focused tiled windows get a crisp 2px physical opaque Dark Aqua rim and bold foreground shadow.
 window-rule {
     match is-floating=false
 
     border {
-        // Keep the sides and bottom legible against neighboring dark windows.
-        active-gradient from="#707070" to="#4a4a4a" angle=180
-        inactive-gradient from="#454545" to="#333333" angle=180
+        width 1
+        active-color "#5c5c60"
+        inactive-color "#2c2c2e"
+        active-gradient from="#78787d" to="#424245" angle=180
+        inactive-gradient from="#363638" to="#222224" angle=180
     }
 
     shadow {
-        softness 24
+        softness 36
+        spread 3
+        offset x=0 y=12
+        color "#000000e6"
+        inactive-color "#00000070"
+    }
+}
+
+// Unfocused windows recede like non-key macOS Mojave windows: vibrancy off, opaque Dark Aqua backing,
+// gentle recession without compromising >=4.5:1 text contrast, and shallow inactive shadow.
+window-rule {
+    match is-focused=false
+
+    opacity 0.93
+    draw-border-with-background true
+
+    background-effect {
+        blur false
+    }
+
+    border {
+        active-color "#2a2a2c"
+        inactive-color "#2a2a2c"
+        active-gradient from="#343436" to="#202022" angle=180
+        inactive-gradient from="#343436" to="#202022" angle=180
+    }
+
+    shadow {
+        softness 18
         spread 0
-        offset x=0 y=6
-        color "#000000a6"
-        inactive-color "#00000059"
+        offset x=0 y=5
+        color "#00000075"
+        inactive-color "#00000075"
+    }
+}
+
+// Keep video/image viewers, PiP, and shell popups at full brightness when unfocused.
+window-rule {
+    match app-id=r#"^(mpv|org\.gnome\.Loupe|com\.obsproject\.Studio|dev\.duxlabs\.shell|com\.danklinux\.dms)$"#
+    match app-id=r#"firefox$"# title="^Picture-in-Picture$"
+    match app-id="^org.telegram.desktop$" title="^Media viewer$"
+
+    opacity 1.0
+    draw-border-with-background false
+
+    background-effect {
+        blur true
     }
 }
 
@@ -675,11 +883,11 @@ binds {
 }
 
 blur {
-    // A neutral, lightly grained frost for transparent application backgrounds.
-    passes 3
-    offset 2
-    noise 0.02
-    saturation 1.05
+    // Wide, creamy Mojave NSVisualEffectView Desktop Tinting frost for transparent dark surfaces.
+    passes 4
+    offset 2.8
+    noise 0.012
+    saturation 1.35
 }
 
 debug {
