@@ -46,6 +46,11 @@ final: prev: {
         install -m644 "$src/README.md" "$out/share/BambuStudio/README.md"
         cp -r --no-preserve=mode ${finalAttrs.passthru.device_page}/dist "$out/share/BambuStudio/web/device_page/"
       '';
+
+      preFixup = old.preFixup + ''
+        # Agora loads libpulse.so.0 at runtime when it initializes audio.
+        gappsWrapperArgs+=(--prefix LD_LIBRARY_PATH : "${final.lib.getLib final.libpulseaudio}/lib")
+      '';
     }
   );
 

@@ -83,6 +83,7 @@
     pkgs.iets
     pkgs.meka
     pkgs.meka-studio
+    pkgs.bambu-studio
   ];
 
   nix.distributedBuilds = true;
