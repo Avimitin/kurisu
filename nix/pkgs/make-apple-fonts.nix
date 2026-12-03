@@ -4,6 +4,7 @@
   stdenv,
   fetchurl,
   p7zip,
+  cpio,
 }:
 
 {
@@ -18,16 +19,21 @@ stdenv.mkDerivation {
     inherit hash;
   };
 
-  nativeBuildInputs = [ p7zip ];
+  nativeBuildInputs = [
+    p7zip
+    cpio
+  ];
   unpackPhase = ''
     7z x $src
   '';
 
   buildPhase = ''
-    cd "$( echo ${fontName} | sed 's/-//' )Fonts"
-    pkg=$(find . -name '*.pkg')
-    7z x "$pkg"
-    7z x 'Payload~'
+    # Some disk images unpack directly to the cpio payload.
+    if [[ ! -f 'Payload~' ]]; then
+      pkg=$(find . -type f -name '*.pkg' -print -quit)
+      7z x "$pkg"
+    fi
+    cpio -id < 'Payload~'
   '';
 
   installPhase = ''

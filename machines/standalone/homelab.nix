@@ -62,6 +62,19 @@ in
       themesDir = ../../dotfile/fcitx5/themes;
     };
 
+    # Home Manager starts Fcitx with Phono. Skip Arch's second daemon at login.
+    xdg.configFile."autostart/org.fcitx.Fcitx5.desktop".text = ''
+      [Desktop Entry]
+      Type=Application
+      Name=Fcitx 5
+      Hidden=true
+    '';
+
+    # Load addon metadata from the same build as the daemon and its libraries.
+    systemd.user.services.fcitx5-daemon.Service.Environment = [
+      "FCITX_DATA_DIRS=${config.i18n.inputMethod.package}/share/fcitx5"
+    ];
+
     kurisu.hm.terminal = {
       enable = true;
       type = "kitty";

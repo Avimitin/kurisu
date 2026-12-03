@@ -15,7 +15,7 @@ let
   };
   apple-sf-pro = pkgs.mkAppleFonts {
     fontName = "SF-Pro";
-    hash = "sha256-YxGk8IQ6TS5hagsFx3US0x0uqVBFnPUmzbW5CZageU8=";
+    hash = "sha256-sn/mYi8fqWpwfHPcpmZtQ5w1sxLVsdR+DimA5hjrSyg=";
   };
   apple-newyork = pkgs.mkAppleFonts {
     fontName = "NY";
