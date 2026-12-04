@@ -49,7 +49,7 @@ PanelWindow {
             openSpacesBar();
     }
 
-    BackgroundEffect.blurRegion: barBlurRegion
+    BackgroundEffect.blurRegion: Theme.effectsEnabled ? barBlurRegion : null
 
     Region {
         id: barBlurRegion
@@ -290,6 +290,7 @@ PanelWindow {
                         height: Theme.barHeight
 
                         Behavior on width {
+                            enabled: Theme.effectsEnabled
                             NumberAnimation {
                                 duration: 160
                                 easing.type: Easing.OutCubic
@@ -314,6 +315,7 @@ PanelWindow {
                             }
 
                             Behavior on width {
+                                enabled: Theme.effectsEnabled
                                 NumberAnimation {
                                     duration: 160
                                     easing.type: Easing.OutCubic
@@ -321,6 +323,7 @@ PanelWindow {
                             }
 
                             Behavior on color {
+                                enabled: Theme.effectsEnabled
                                 ColorAnimation {
                                     duration: 140
                                 }
@@ -524,6 +527,21 @@ PanelWindow {
                     spacing: 5
 
                     Text {
+                        visible: SystemState.powerProfile !== "balanced"
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: SystemState.powerProfile === "power-saver" ? "\uf06c" : "\uf135"
+                        font.family: Theme.iconFont
+                        font.pixelSize: Theme.iconSize - 2
+                        color: {
+                            if (batBtn.active)
+                                return Theme.selectionText;
+                            if (SystemState.powerProfile === "power-saver")
+                                return Theme.powerSaverColor;
+                            return Theme.performanceColor;
+                        }
+                    }
+
+                    Text {
                         visible: SystemState.showBatteryPercent
                         anchors.verticalCenter: parent.verticalCenter
                         text: String(SystemState.batteryPercent) + "%"
@@ -558,7 +576,18 @@ PanelWindow {
 
                 MouseArea {
                     anchors.fill: parent
-                    onPressed: barWindow.toggleStatusPopover("battery", batteryPopover, batBtn)
+                    acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+                    onClicked: mouse => {
+                        if (mouse.button === Qt.RightButton) {
+                            barWindow.closeAllPopups("");
+                            SystemState.togglePowerSaver();
+                        } else if (mouse.button === Qt.MiddleButton) {
+                            barWindow.closeAllPopups("");
+                            SystemState.cyclePowerProfile();
+                        } else {
+                            barWindow.toggleStatusPopover("battery", batteryPopover, batBtn);
+                        }
+                    }
                 }
             }
 

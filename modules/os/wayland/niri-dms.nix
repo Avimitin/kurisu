@@ -36,8 +36,9 @@ in
       variant = "";
     };
 
-    # Battery component
+    # Battery component & power profile daemon
     services.upower.enable = true;
+    services.power-profiles-daemon.enable = true;
 
     # Headphone
     hardware.bluetooth.enable = true;

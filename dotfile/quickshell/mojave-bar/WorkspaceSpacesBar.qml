@@ -41,7 +41,7 @@ PanelWindow {
     WlrLayershell.namespace: "mojave:spacesbar"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
-    BackgroundEffect.blurRegion: visible ? spacesBlurReg : null
+    BackgroundEffect.blurRegion: (visible && Theme.effectsEnabled) ? spacesBlurReg : null
 
     Region {
         id: spacesBlurReg

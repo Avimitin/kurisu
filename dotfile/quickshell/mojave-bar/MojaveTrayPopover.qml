@@ -72,7 +72,7 @@ PopupWindow {
         }
     }
 
-    BackgroundEffect.blurRegion: visible ? blurReg : null
+    BackgroundEffect.blurRegion: (visible && Theme.effectsEnabled) ? blurReg : null
 
     Region {
         id: blurReg

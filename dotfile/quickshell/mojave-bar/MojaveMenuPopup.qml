@@ -94,7 +94,7 @@ PopupWindow {
         }
     }
 
-    BackgroundEffect.blurRegion: visible ? menuBlurRegion : null
+    BackgroundEffect.blurRegion: (visible && Theme.effectsEnabled) ? menuBlurRegion : null
 
     Region {
         id: menuBlurRegion

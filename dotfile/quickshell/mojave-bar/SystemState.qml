@@ -15,6 +15,22 @@ Singleton {
     property bool showBatteryPercent: true
     property string wallpaperPath: ""
 
+    // Power profile & Niri compositor effects state
+    property string powerProfile: "balanced"
+    property string lastActivePowerProfile: "balanced"
+    property bool niriEffectsEnabled: true
+    property string platformProfile: ""
+    property string cpuEpp: ""
+    readonly property bool powerSaverActive: powerProfile === "power-saver"
+    readonly property string powerProfileLabel: {
+        if (powerProfile === "power-saver")
+            return "Power Saver";
+        if (powerProfile === "performance")
+            return "Performance";
+        return "Balanced";
+    }
+    readonly property string powerProfileScript: Qt.resolvedUrl("power-profile.sh").toString().replace(/^file:\/\//, "")
+
     // Network state
     property string networkType: "offline"
     property string networkName: ""
@@ -251,6 +267,58 @@ Singleton {
         netRefreshTimer.start();
     }
 
+    function _applyPowerStatusLine(line) {
+        const trimmed = line.trim();
+        if (!trimmed)
+            return;
+        try {
+            const data = JSON.parse(trimmed);
+            if (typeof data.profile === "string" && data.profile.length > 0) {
+                root.powerProfile = data.profile;
+                if (data.profile !== "power-saver")
+                    root.lastActivePowerProfile = data.profile;
+            }
+            if (typeof data.effects === "boolean")
+                root.niriEffectsEnabled = data.effects;
+            if (typeof data.platform === "string")
+                root.platformProfile = data.platform;
+            if (typeof data.epp === "string")
+                root.cpuEpp = data.epp;
+        } catch (e) {
+            // Ignore malformed status lines
+        }
+    }
+
+    function setPowerProfile(profile) {
+        if (profile !== "power-saver" && profile !== "balanced" && profile !== "performance")
+            return;
+        root.powerProfile = profile;
+        root.niriEffectsEnabled = (profile !== "power-saver");
+        if (profile !== "power-saver")
+            root.lastActivePowerProfile = profile;
+        powerProfileSetter.running = false;
+        powerProfileSetter.command = ["bash", root.powerProfileScript, "set", profile];
+        powerProfileSetter.running = true;
+    }
+
+    function togglePowerSaver() {
+        if (root.powerProfile === "power-saver") {
+            const target = (root.lastActivePowerProfile === "performance") ? "performance" : "balanced";
+            setPowerProfile(target);
+        } else {
+            setPowerProfile("power-saver");
+        }
+    }
+
+    function cyclePowerProfile() {
+        if (root.powerProfile === "balanced")
+            setPowerProfile("power-saver");
+        else if (root.powerProfile === "power-saver")
+            setPowerProfile("performance");
+        else
+            setPowerProfile("balanced");
+    }
+
     function pollAll() {
         if (!themeProbe.running)
             themeProbe.running = true;
@@ -262,6 +330,25 @@ Singleton {
             wifiRadioProbe.running = true;
         if (!wallpaperProbe.running)
             wallpaperProbe.running = true;
+        if (!powerProfileProbe.running && !powerProfileSetter.running)
+            powerProfileProbe.running = true;
+    }
+
+    Process {
+        id: powerProfileProbe
+        command: ["bash", root.powerProfileScript, "status"]
+        running: true
+        stdout: SplitParser {
+            onRead: line => root._applyPowerStatusLine(line)
+        }
+    }
+
+    Process {
+        id: powerProfileSetter
+        running: false
+        stdout: SplitParser {
+            onRead: line => root._applyPowerStatusLine(line)
+        }
     }
 
     Process {
@@ -460,7 +547,7 @@ Singleton {
     }
 
     Timer {
-        interval: 4000
+        interval: root.powerSaverActive ? 12000 : 4000
         repeat: true
         running: true
         onTriggered: root.pollAll()

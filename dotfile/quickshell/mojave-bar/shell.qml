@@ -31,5 +31,13 @@ ShellRoot {
             for (let i = 0; i < list.length; i++)
                 list[i].closeSpacesBar();
         }
+
+        function togglePowerSaver(): void {
+            SystemState.togglePowerSaver();
+        }
+
+        function setPowerProfile(profile: string): void {
+            SystemState.setPowerProfile(profile);
+        }
     }
 }

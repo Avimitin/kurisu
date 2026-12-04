@@ -899,3 +899,6 @@ debug {
 include "dms/binds.kdl"
 include "dms/cursor.kdl"
 include "dms/outputs.kdl"
+
+// Runtime power-profile overrides (managed by mojave-bar power profile switcher).
+include optional=true "power-profile.kdl"
