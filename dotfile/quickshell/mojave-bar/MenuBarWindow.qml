@@ -73,6 +73,8 @@ PanelWindow {
             batteryPopover.closePopover();
         if (exceptId !== "calendar" && calendarPopover.visible)
             calendarPopover.closePopover();
+        if (exceptId !== "todo" && todoPopover.visible)
+            todoPopover.closePopover();
         if (exceptId !== "spaces")
             spacesBar.close();
     }
@@ -97,6 +99,10 @@ PanelWindow {
         const pos = triggerItem.mapToItem(barContent, 0, 0);
         activePopupId = popupId;
         popObj.openAt(pos.x);
+    }
+
+    function toggleTodoPopover() {
+        toggleStatusPopover("todo", todoPopover, todoBtn);
     }
 
     function toggleTrayPopover(trayItem, triggerItem) {
@@ -212,6 +218,15 @@ PanelWindow {
         parentWindow: barWindow
         onPopoverClosed: {
             if (barWindow.activePopupId === "calendar")
+                barWindow.activePopupId = "";
+        }
+    }
+
+    TodoPopover {
+        id: todoPopover
+        parentWindow: barWindow
+        onPopoverClosed: {
+            if (barWindow.activePopupId === "todo")
                 barWindow.activePopupId = "";
         }
     }
@@ -425,6 +440,47 @@ PanelWindow {
                             }
                         }
                     }
+                }
+            }
+
+            // Reminders / TODO list
+            Item {
+                id: todoBtn
+                height: parent.height
+                width: Math.max(28, todoRow.implicitWidth + 14)
+                readonly property bool active: barWindow.activePopupId === "todo"
+
+                Rectangle {
+                    anchors.fill: parent
+                    color: todoBtn.active ? Theme.selectionBg : "transparent"
+                }
+
+                Row {
+                    id: todoRow
+                    anchors.centerIn: parent
+                    spacing: 5
+
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "\uf046"
+                        font.family: Theme.iconFont
+                        font.pixelSize: Theme.iconSize - 1
+                        color: todoBtn.active ? Theme.selectionText : Theme.label
+                    }
+
+                    Text {
+                        visible: TodoState.showCountInBar && TodoState.activeCount > 0
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: String(TodoState.activeCount)
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.barFontSize - 1
+                        color: todoBtn.active ? Theme.selectionText : Theme.label
+                    }
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    onPressed: barWindow.toggleTodoPopover()
                 }
             }
 

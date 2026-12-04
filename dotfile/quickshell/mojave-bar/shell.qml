@@ -39,5 +39,18 @@ ShellRoot {
         function setPowerProfile(profile: string): void {
             SystemState.setPowerProfile(profile);
         }
+
+        function toggleTodo(): void {
+            const list = barScreens.instances;
+            for (let i = 0; i < list.length; i++) {
+                const win = list[i];
+                if (!NiriState.focusedOutput || win.screenName === NiriState.focusedOutput)
+                    win.toggleTodoPopover();
+            }
+        }
+
+        function addTodo(text: string): void {
+            TodoState.addItem(text, 0);
+        }
     }
 }

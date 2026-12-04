@@ -512,6 +512,24 @@ layer-rule {
     }
 }
 
+// macOS Mojave Quickshell interactive popovers (e.g., Reminders/TODO): frosted blur and drop shadow.
+layer-rule {
+    match namespace="^mojave:popover$"
+
+    background-effect {
+        blur true
+        xray false
+    }
+
+    shadow {
+        on
+        softness 18
+        spread 0
+        offset x=0 y=6
+        color "#00000060"
+    }
+}
+
 // Window rules let you adjust behavior for individual windows.
 // Find more information on the wiki:
 // https://github.com/YaLTeR/niri/wiki/Configuration:-Window-Rules

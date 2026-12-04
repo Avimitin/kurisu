@@ -2,6 +2,7 @@ module MojaveBar
 singleton Theme 1.0 Theme.qml
 singleton NiriState 1.0 NiriState.qml
 singleton SystemState 1.0 SystemState.qml
+singleton TodoState 1.0 TodoState.qml
 MenuBarWindow 1.0 MenuBarWindow.qml
 MojaveMenuPopup 1.0 MojaveMenuPopup.qml
 WorkspaceSpacesBar 1.0 WorkspaceSpacesBar.qml
@@ -10,3 +11,4 @@ NetworkPopover 1.0 NetworkPopover.qml
 SoundPopover 1.0 SoundPopover.qml
 BatteryPopover 1.0 BatteryPopover.qml
 CalendarPopover 1.0 CalendarPopover.qml
+TodoPopover 1.0 TodoPopover.qml
