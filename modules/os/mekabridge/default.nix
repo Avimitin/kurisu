@@ -14,6 +14,7 @@ let
       mekaToken = "${cfg.mekaConfigDir}/mekabridge-token";
       telegramToken = cfg.telegramTokenFile;
       telegramSettings = cfg.telegramSettingsFile;
+      inherit (cfg) memberModeration;
       inherit runtimeConfig;
       bridge = {
         meka = {
@@ -39,6 +40,15 @@ let
           "message_send"
           "conversation_list"
         ];
+      }
+      // lib.optionalAttrs cfg.memberModeration {
+        tool_permissions.member_moderate = "workspace";
+        disabled_tools = [
+          "member_set_rights"
+          "member_set_roles"
+          "message_pin"
+          "chat_set"
+        ];
       };
     }
   );
@@ -47,6 +57,7 @@ in
 {
   options.kurisu.os.mekabridge = {
     enable = lib.mkEnableOption "the Telegram bridge for the local meka service";
+    memberModeration = lib.mkEnableOption "Telegram member lookup and moderation for sessions with workspace permission or higher";
     mekaConfigDir = lib.mkOption {
       type = lib.types.str;
       default = "/var/lib/meka/config";

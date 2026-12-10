@@ -11,16 +11,16 @@
 
 rustPlatform.buildRustPackage {
   pname = "meka";
-  version = "0.96.2";
+  version = "0.97.3";
 
   src = fetchFromGitHub {
     owner = "k4yt3x";
     repo = "meka";
-    rev = "7a01e22ff71b92df7781460a1d213b540a1577b8";
-    hash = "sha256-Ae6RiEkdyfEv+plxH2VJytYJnTXKf5ql2o9xoQ/LK4s=";
+    rev = "338b52f036042d742b1da81cc4a23191c54c34f5";
+    hash = "sha256-hXj9jOMtWTrIjFVqrGEuRyebhFzNaO0SeVPe/KwR3ow=";
   };
 
-  cargoHash = "sha256-L+RU3perDXBnQzGJcx/n3pi9QOJ6jIlOdA31wkORW0I=";
+  cargoHash = "sha256-p1M9mv6+jVpDkkduuEUBZlWoBVDdwMA9s76vahhgipU=";
 
   # nixpkgs' cargo hook forces system libraries (AWS_LC_SYS_USE_SYSTEM,
   # ZSTD_SYS_USE_PKG_CONFIG, OPENSSL_NO_VENDOR), so provide them explicitly.

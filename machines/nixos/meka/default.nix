@@ -1,5 +1,6 @@
 {
   config,
+  lib,
   pkgs,
   self,
   inputs,
@@ -7,6 +8,10 @@
 }:
 let
   systemClosure = config.system.build.toplevel;
+  mekaEnvironment = {
+    inherit (config.systemd.services.meka.environment) MEKA_CONFIG_DIR MEKA_DATA_DIR;
+    inherit (config.environment.variables) MEKA_BRIDGE_CONFIG;
+  };
   agentTools = with pkgs; [
     config.nix.package
     jq
@@ -86,6 +91,7 @@ in
 
   kurisu.os.mekabridge = {
     enable = true;
+    memberModeration = true;
     permission = "workspace";
     workingDirectory = "/srv/meka-workspace";
   };
@@ -95,9 +101,16 @@ in
   # commands on its service PATH; systemPackages alone does not add them there.
   environment.systemPackages = [ pkgs.meka ] ++ agentTools;
   systemd.services.meka.path = agentTools;
-  environment.variables = {
-    MEKA_CONFIG_DIR = "/var/lib/meka/config";
-    MEKA_DATA_DIR = "/var/lib/meka";
+  environment.sessionVariables = {
+    inherit (mekaEnvironment) MEKA_CONFIG_DIR MEKA_DATA_DIR;
+  };
+  # Transient maintenance units started by systemd-run skip the login profile.
+  systemd.settings.Manager.DefaultEnvironment = lib.mapAttrsToList (
+    name: value: "${name}=${value}"
+  ) mekaEnvironment;
+  programs.vim = {
+    enable = true;
+    defaultEditor = true;
   };
 
   # Seed the writable config only once. Subsequent `meka account` and

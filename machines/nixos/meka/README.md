@@ -32,7 +32,7 @@ sudo systemctl -M meka restart mekabridge.service meka.service
 sudo systemctl -M meka status mekabridge.service meka.service
 sudo systemd-run --machine=meka --pipe --wait --collect \
   /run/current-system/sw/bin/meka-bridge \
-  --config /run/mekabridge/config.toml doctor
+  doctor
 ```
 
 Open the bot in Telegram, press Start, and send it a message. The bot cannot
@@ -45,7 +45,7 @@ blocks turns until it reconnects, including API sessions on the same backend.
 To disable Telegram again, empty the token file and restart both services.
 
 This guest sets the bridge to `workspace` permission, with writes confined to
-`/srv/meka-workspace` and moderation tools disabled. The workspace persists
+`/srv/meka-workspace`. The workspace persists
 on the host at `/var/lib/meka-workspace`. It must be outside meka's private data
 and config directories: meka rejects their descendants as writable roots.
 The reusable module defaults to `read` permission.
@@ -54,6 +54,13 @@ conversations.
 `allowed_users` admits DMs only. Adding a group to `allowed_chats` admits everyone
 in that group. For group history, disable bot privacy mode through @BotFather and
 re-add the bot; groups otherwise wake the agent on mentions and replies.
+
+This guest enables `kurisu.os.mekabridge.memberModeration`. Give the Telegram bot
+the **Ban Users** administrator right in each chat it should moderate. The agent
+can use `member_moderate` with the target chat and a numeric Telegram user ID.
+A kick lets the member rejoin. A ban keeps the member out until it expires or
+is lifted. The bridge shares this tool across the session. Anyone admitted to
+the conversation can ask the agent to use it.
 
 ## Configuration and persistence
 
@@ -114,12 +121,14 @@ Background tasks cannot survive a meka process restart and are then reported as
 interrupted. Routing is chosen by the agent from these instructions.
 
 Profiles and delegation settings live in the persistent config, outside the Nix
-store. To change the worker effort, run:
+store. Open a maintenance shell from the host with `sudo machinectl shell root@meka`.
+The shell and guest `systemd-run` commands inherit the Meka config, data, and
+bridge config paths. Vim is the default editor in the shell. To rotate the model
+provider key, run `meka account login deepseek` there. To change the worker
+effort from the host, run:
 
 ```sh
 sudo systemd-run --machine=meka --pipe --wait --collect \
-  --setenv=MEKA_CONFIG_DIR=/var/lib/meka/config \
-  --setenv=MEKA_DATA_DIR=/var/lib/meka \
   /run/current-system/sw/bin/meka profile set deepseek effort max
 sudo systemctl -M meka restart meka.service
 ```

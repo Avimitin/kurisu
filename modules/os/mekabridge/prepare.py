@@ -110,7 +110,7 @@ def main():
         config["channels"] = {"telegram": [{
             "id": "telegram",
             "token_file": settings["telegramToken"],
-            "admin_tools": False,
+            "admin_tools": settings["memberModeration"],
             **telegram,
         }]}
         atomic_write(settings["runtimeConfig"], tomlkit.dumps(config))
