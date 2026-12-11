@@ -17,6 +17,7 @@
   "ui": {
     "font": "SF Pro Rounded",
     "size": 15,
+    "zoom": 110,
     "fontWeight": 400,
     "titleBarStyle": "custom"
   },
@@ -35,8 +36,16 @@
     "clipboard": "yank",
     "relativeNumber": true,
     "keys": [
-      { "mode": "normal", "keys": ";y", "to": "Copy Reference" },
-      { "mode": "visual", "keys": ";y", "to": "Copy Reference" }
+      {
+        "keys": ";y",
+        "mode": "normal",
+        "to": "Copy Reference"
+      },
+      {
+        "keys": ";y",
+        "mode": "visual",
+        "to": "Copy Reference"
+      }
     ]
   },
   "git": {
